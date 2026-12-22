@@ -5,7 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { mutate, query, money, uploadFile } from "@/lib/client/api";
 import { Field, FormActions, FormSection, LineAction, PageHeader, QtyInput, buttonPrimary, buttonSecondary, inputClass } from "@/components/ui";
+import { AddLineButton, LineItemGrid, LineItemScrollArea, LineItemSection, newLineId, orderLineGrid, orderLineMinWidth, revealInvalidField } from "@/components/line-items";
 import { ADVANCE_PRESETS, APPROVAL_POLICIES, label } from "@/lib/sky/labels";
+
+const emptyOrderLine = () => ({ id: newLineId(), serviceId: "", description: "", quantity: "1", unitPrice: "0", discount: "0", designRequired: true });
 
 export function OrderForm({ initial }: { initial?: any }) {
   const router = useRouter();
@@ -29,7 +32,7 @@ export function OrderForm({ initial }: { initial?: any }) {
     instructions: initial?.instructions || "",
     internalNotes: initial?.internalNotes || "",
     arrangement: { preset: initial?.arrangement?.preset || "P50", advancePercent: initial?.arrangement?.advancePercent || "", advanceAmount: initial?.arrangement?.advanceAmount || "" },
-    lines: initial?.lines?.map((line: any) => ({ serviceId: line.serviceId, description: line.description || "", quantity: String(line.quantity), unitPrice: String(line.unitPrice), discount: String(line.discount || 0), designRequired: line.designRequired })) || [{ serviceId: "", description: "", quantity: "1", unitPrice: "0", discount: "0", designRequired: true }],
+    lines: initial?.lines?.map((line: any) => ({ id: line.id || newLineId(), serviceId: line.serviceId, description: line.description || "", quantity: String(line.quantity), unitPrice: String(line.unitPrice), discount: String(line.discount || 0), designRequired: line.designRequired })) || [emptyOrderLine()],
   });
 
   useEffect(() => {
@@ -53,7 +56,7 @@ export function OrderForm({ initial }: { initial?: any }) {
         source: lead.source,
         customerId: search.get("customerId") || matched?.id || current.customerId,
         instructions: lead.details || current.instructions,
-        lines: service ? [{ serviceId: service.id, description: lead.details || "", quantity: "1", unitPrice: String(service.standardPrice || 0), discount: "0", designRequired: service.designNormallyRequired ?? true }] : current.lines,
+        lines: service ? [{ id: current.lines[0]?.id || newLineId(), serviceId: service.id, description: lead.details || "", quantity: "1", unitPrice: String(service.standardPrice || 0), discount: "0", designRequired: service.designNormallyRequired ?? true }] : current.lines,
         designRequired: service ? Boolean(service.designNormallyRequired) : current.designRequired,
       }));
     }).catch(() => undefined);
@@ -79,9 +82,10 @@ export function OrderForm({ initial }: { initial?: any }) {
   async function save(confirm: boolean) {
     setSaving(true);
     try {
+      const payload = { ...form, lines: form.lines.map(({ id, ...line }) => line) };
       const order = initial
-        ? await mutate<{ id: string }>("order.update", form)
-        : await mutate<{ id: string }>("order.create", form);
+        ? await mutate<{ id: string }>("order.update", payload)
+        : await mutate<{ id: string }>("order.create", payload);
       for (const file of files) await uploadFile("CustomerOrder", order.id, file);
       if (confirm) await mutate("order.confirm", { id: order.id });
       router.push(`/orders/${order.id}`);
@@ -92,7 +96,7 @@ export function OrderForm({ initial }: { initial?: any }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4" onInvalid={(event) => revealInvalidField(event.target)}>
       <PageHeader title={initial ? "Edit draft order" : "New Order"} backHref="/orders" description={leadNote ? `Converted from ${leadNote}` : "Direct orders do not require a lead."} />
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
       {!lookups.services.length ? <p className="text-sm">Create a <Link className="underline" href="/services/create">service</Link> first.</p> : null}
@@ -109,11 +113,18 @@ export function OrderForm({ initial }: { initial?: any }) {
         {selectedLeadCustomer ? <p className="text-sm text-muted md:col-span-2">{selectedLeadCustomer.phone || "No phone"} · {selectedLeadCustomer.email || "No email"}</p> : null}
         <Field label="Expected completion"><input type="date" className={inputClass} value={form.expectedCompletionDate} onChange={(e) => setForm({ ...form, expectedCompletionDate: e.target.value })} /></Field>
       </FormSection>
-      <FormSection title="2. Requested services">
-        <div className="md:col-span-2 space-y-3">
-          <div className="hidden md:grid md:grid-cols-[1fr_1fr_1fr_1fr_1fr_2.5rem] gap-2 text-xs text-muted"><span>Service</span><span>Specifications</span><span className="text-right">Qty</span><span className="text-right">Price</span><span className="text-right">Total</span><span className="sr-only">Action</span></div>
+      <LineItemSection title="2. Requested services">
+        <LineItemScrollArea label="Requested services" minWidth={orderLineMinWidth}>
+          <LineItemGrid columns={orderLineGrid} header>
+            <span>Service</span>
+            <span>Specifications</span>
+            <span className="text-right">Qty</span>
+            <span className="text-right">Price</span>
+            <span className="text-right">Total</span>
+            <span className="sr-only">Actions</span>
+          </LineItemGrid>
           {form.lines.map((line, index) => (
-            <div key={index} className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.5rem]">
+            <LineItemGrid key={line.id} columns={orderLineGrid}>
               <select className={inputClass} value={line.serviceId} onChange={(e) => {
                 const service = lookups.services.find((entry: any) => entry.id === e.target.value);
                 const lines = [...form.lines];
@@ -127,27 +138,23 @@ export function OrderForm({ initial }: { initial?: any }) {
               <QtyInput value={line.quantity} onChange={(quantity) => { const lines = [...form.lines]; lines[index] = { ...line, quantity }; setForm({ ...form, lines }); }} />
               <input className={`${inputClass} text-right tabular-nums`} inputMode="decimal" value={line.unitPrice} onChange={(e) => { const lines = [...form.lines]; lines[index] = { ...line, unitPrice: e.target.value }; setForm({ ...form, lines }); }} />
               <span className="flex min-h-10 items-center justify-end text-sm tabular-nums">{money(Number(line.quantity) * Number(line.unitPrice) - Number(line.discount || 0))}</span>
-              <div className="flex justify-end md:block">
-                <LineAction
-                  first={index === 0}
-                  onClear={() => {
-                    const lines = [...form.lines];
-                    lines[0] = { serviceId: "", description: "", quantity: "1", unitPrice: "0", discount: "0", designRequired: true };
-                    setForm({ ...form, lines, designRequired: lines.some((entry) => entry.designRequired) });
-                  }}
-                  onRemove={() => {
-                    const lines = form.lines.filter((_, lineIndex) => lineIndex !== index);
-                    setForm({ ...form, lines, designRequired: lines.some((entry) => entry.designRequired) });
-                  }}
-                />
-              </div>
-            </div>
+              <LineAction
+                first={index === 0}
+                onClear={() => {
+                  const lines = [...form.lines];
+                  lines[0] = { ...emptyOrderLine(), id: form.lines[0].id };
+                  setForm({ ...form, lines, designRequired: lines.some((entry) => entry.designRequired) });
+                }}
+                onRemove={() => {
+                  const lines = form.lines.filter((_, lineIndex) => lineIndex !== index);
+                  setForm({ ...form, lines, designRequired: lines.some((entry) => entry.designRequired) });
+                }}
+              />
+            </LineItemGrid>
           ))}
-          <div className="flex justify-end">
-            <button type="button" className={buttonSecondary} onClick={() => setForm({ ...form, lines: [...form.lines, { serviceId: "", description: "", quantity: "1", unitPrice: "0", discount: "0", designRequired: true }] })}>Add service line</button>
-          </div>
-        </div>
-      </FormSection>
+        </LineItemScrollArea>
+        <AddLineButton label="Add service" onClick={() => setForm({ ...form, lines: [...form.lines, emptyOrderLine()] })} />
+      </LineItemSection>
       <FormSection title="3. Job requirements">
         <Field label="Design required"><select className={inputClass} value={String(form.designRequired)} onChange={(e) => setForm({ ...form, designRequired: e.target.value === "true" })}><option value="true">Yes</option><option value="false">No, use existing artwork</option></select></Field>
         <Field label="Approval policy"><select className={inputClass} value={form.approvalPolicy} onChange={(e) => setForm({ ...form, approvalPolicy: e.target.value })}>{APPROVAL_POLICIES.map((item) => <option key={item} value={item}>{label(item)}</option>)}</select></Field>
@@ -166,7 +173,7 @@ export function OrderForm({ initial }: { initial?: any }) {
         <label className="text-sm flex items-center gap-2"><input type="radio" checked={form.fulfillmentMethod === "DELIVERY"} onChange={() => setForm({ ...form, fulfillmentMethod: "DELIVERY" })} /> Delivery</label>
       </FormSection>
       <FormSection title="Order summary">
-        <p className="md:col-span-2 text-lg font-semibold">Total order amount: {money(total)}</p>
+        <p className="md:col-span-2 text-right text-lg font-semibold">Total order amount: {money(total)}</p>
       </FormSection>
       <FormActions>
         <button type="button" className={buttonSecondary} onClick={() => router.push("/orders")}>Cancel</button>

@@ -44,6 +44,21 @@
   border-radius: 999px;
 }
 
+.line-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d6d3d1 transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.line-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.line-scroll::-webkit-scrollbar-thumb {
+  background: #d6d3d1;
+  border-radius: 999px;
+}
+
 .filter-grid > select,
 .filter-grid > input:not([type="checkbox"]),
 .filter-grid > button {

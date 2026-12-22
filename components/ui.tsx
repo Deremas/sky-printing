@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { label } from "@/lib/sky/labels";
@@ -161,6 +162,8 @@ export function ItemSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
   const selected = items.find((item) => item.id === value);
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -168,12 +171,50 @@ export function ItemSelect({
     return items.filter((item) => `${item.code || ""} ${item.name}`.toLowerCase().includes(needle));
   }, [items, query]);
 
+  const updatePosition = () => {
+    if (!wrapperRef.current) return;
+    const rect = wrapperRef.current.getBoundingClientRect();
+    const width = Math.max(rect.width, 280);
+    const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - width - 8));
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const openUp = spaceBelow < 180 && rect.top > spaceBelow;
+    const maxHeight = Math.min(280, Math.max(140, openUp ? rect.top - 12 : spaceBelow));
+    setDropdownStyle({
+      position: "fixed",
+      top: openUp ? undefined : rect.bottom + 4,
+      bottom: openUp ? window.innerHeight - rect.top + 4 : undefined,
+      left,
+      width,
+      maxHeight,
+      zIndex: 80,
+    });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    updatePosition();
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+    return () => {
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [open]);
+
   useEffect(() => {
     const handleClick = (event: MouseEvent) => {
-      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!wrapperRef.current?.contains(target) && !dropdownRef.current?.contains(target)) setOpen(false);
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
     };
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, []);
 
   return (
@@ -183,13 +224,18 @@ export function ItemSelect({
         className={`${inputClass} flex items-center justify-between gap-2 text-left`}
         aria-haspopup="listbox"
         aria-expanded={open}
+        title={selected ? selected.name : placeholder}
         onClick={() => setOpen((current) => !current)}
       >
         <span className={`min-w-0 truncate ${selected ? "" : "text-muted"}`}>{selected ? selected.name : placeholder}</span>
         <span className="text-muted">▾</span>
       </button>
-      {open ? (
-        <div className="absolute z-30 mt-1 w-full min-w-[16rem] overflow-hidden rounded-md border border-line bg-white shadow-lg">
+      {open && typeof document !== "undefined" ? createPortal(
+        <div
+          ref={dropdownRef}
+          style={dropdownStyle}
+          className="flex flex-col overflow-hidden rounded-md border border-line bg-white shadow-lg"
+        >
           <div className="border-b border-line p-2">
             <input
               autoFocus
@@ -199,13 +245,14 @@ export function ItemSelect({
               placeholder="Search item..."
             />
           </div>
-          <div className="max-h-56 overflow-y-auto py-1" role="listbox">
+          <div className="min-h-0 flex-1 overflow-y-auto py-1" role="listbox">
             {filtered.length === 0 ? <p className="px-3 py-2 text-sm text-muted">No matching items.</p> : filtered.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 role="option"
                 aria-selected={item.id === value}
+                title={item.name}
                 className={`block w-full px-3 py-2 text-left text-sm hover:bg-zinc-50 ${item.id === value ? "bg-zinc-100" : ""}`}
                 onClick={() => {
                   onChange(item.id);
@@ -218,7 +265,8 @@ export function ItemSelect({
               </button>
             ))}
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   );
