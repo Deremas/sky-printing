@@ -1,0 +1,739 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Location {
+  id        String   @id
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id           String   @id @default(cuid())
+  firstName    String
+  lastName     String?
+  phone        String?
+  username     String   @unique
+  passwordHash String
+  role         String
+  roleId       String?
+  department   String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  roleRecord    Role?          @relation(fields: [roleId], references: [id])
+  permissions   UserPermission[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isSystem    Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  label     String
+  module    String
+  createdAt DateTime @default(now())
+
+  users UserPermission[]
+  roles RolePermission[]
+}
+
+model RolePermission {
+  id           String   @id @default(cuid())
+  roleId       String
+  permissionId String
+  createdAt    DateTime @default(now())
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
+model UserPermission {
+  id           String   @id @default(cuid())
+  userId       String
+  permissionId String
+  createdAt    DateTime @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permissionId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  actorName  String
+  action     String
+  module     String
+  entityType String?
+  entityId   String?
+  reason     String?
+  oldData    Json?
+  newData    Json?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@index([module])
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model DocumentCounter {
+  key       String @id
+  prefix    String
+  nextValue Int
+}
+
+model Notification {
+  id         String    @id @default(cuid())
+  userId     String
+  eventKey   String
+  eventType  String
+  title      String
+  body       String
+  href       String?
+  entityType String?
+  entityId   String?
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventKey, userId])
+  @@index([userId, readAt])
+}
+
+model Attachment {
+  id           String   @id @default(cuid())
+  entityType   String
+  entityId     String
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  storageKey   String   @unique
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  @@index([entityType, entityId])
+}
+
+model Customer {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  type          String
+  name          String
+  businessName  String?
+  phone         String?
+  email         String?
+  address       String?
+  contactPerson String?
+  notes         String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  leads    Lead[]
+  orders   CustomerOrder[]
+  payments CustomerPayment[]
+}
+
+model Lead {
+  id               String    @id @default(cuid())
+  reference        String    @unique
+  customerId       String?
+  contactName      String
+  phone            String?
+  email            String?
+  businessName     String?
+  source           String
+  requestedService String?
+  details          String?
+  assignedToId     String?
+  inquiryDate      DateTime  @default(now())
+  followUpDate     DateTime?
+  status           String
+  notes            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  customer        Customer?               @relation(fields: [customerId], references: [id])
+  order           CustomerOrder?
+  communications  CustomerCommunication[]
+
+  @@index([status])
+  @@index([assignedToId])
+}
+
+model ServiceCategory {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  description String?
+  isActive    Boolean @default(true)
+
+  services Service[]
+}
+
+model Unit {
+  id             String  @id @default(cuid())
+  name           String  @unique
+  shortName      String  @unique
+  description    String?
+  classification String  @default("COUNT")
+  isActive       Boolean @default(true)
+
+  services      Service[]
+  baseItems     Item[]    @relation("BaseUnit")
+  purchaseItems Item[]    @relation("PurchaseUnit")
+  usageItems    Item[]    @relation("UsageUnit")
+}
+
+model Service {
+  id                     String  @id @default(cuid())
+  code                   String  @unique
+  name                   String
+  categoryId             String
+  description            String?
+  unitId                 String
+  standardPrice          Decimal @db.Decimal(18, 2)
+  designNormallyRequired Boolean @default(true)
+  defaultApprovalPolicy  String  @default("CUSTOMER")
+  isActive               Boolean @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  category ServiceCategory @relation(fields: [categoryId], references: [id])
+  unit     Unit            @relation(fields: [unitId], references: [id])
+  lines    OrderLine[]
+}
+
+model CustomerOrder {
+  id                     String    @id @default(cuid())
+  reference              String    @unique
+  customerId             String
+  leadId                 String?   @unique
+  orderDate              DateTime  @default(now())
+  source                 String
+  serviceEmployeeId      String
+  expectedCompletionDate DateTime?
+  fulfillmentMethod      String
+  orderStatus            String
+  designRequired         Boolean
+  approvalPolicy         String
+  instructions           String?
+  internalNotes          String?
+  subtotal               Decimal   @db.Decimal(18, 2)
+  discount               Decimal   @db.Decimal(18, 2)
+  total                  Decimal   @db.Decimal(18, 2)
+  totalPaid              Decimal   @default(0) @db.Decimal(18, 2)
+  advanceRequired        Decimal   @default(0) @db.Decimal(18, 2)
+  advanceReceived        Decimal   @default(0) @db.Decimal(18, 2)
+  designStatus           String
+  productionStatus       String
+  storeStatus            String
+  fulfillmentStatus      String
+  cancelledAt            DateTime?
+  cancelReason           String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  customer         Customer                @relation(fields: [customerId], references: [id])
+  lead             Lead?                   @relation(fields: [leadId], references: [id])
+  lines            OrderLine[]
+  arrangement      PaymentArrangement?
+  payments         CustomerPayment[]
+  designJobs       DesignJob[]
+  productionJobs   ProductionJob[]
+  storeEvents      StoreEvent[]
+  shelfAssignments ShelfAssignment[]
+  communications   CustomerCommunication[]
+  fulfillments     Fulfillment[]
+
+  @@index([orderStatus])
+  @@index([customerId])
+  @@index([orderDate])
+}
+
+model OrderLine {
+  id             String  @id @default(cuid())
+  orderId        String
+  serviceId      String
+  description    String?
+  quantity       Decimal @db.Decimal(18, 4)
+  unitId         String
+  unitName       String
+  unitPrice      Decimal @db.Decimal(18, 2)
+  discount       Decimal @db.Decimal(18, 2)
+  lineTotal      Decimal @db.Decimal(18, 2)
+  designRequired Boolean
+
+  order   CustomerOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  service Service       @relation(fields: [serviceId], references: [id])
+}
+
+model PaymentArrangement {
+  id              String   @id @default(cuid())
+  orderId         String   @unique
+  preset          String
+  advancePercent  Decimal? @db.Decimal(8, 4)
+  advanceAmount   Decimal  @db.Decimal(18, 2)
+  remainingAmount Decimal  @db.Decimal(18, 2)
+
+  order CustomerOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model CustomerPayment {
+  id                 String    @id @default(cuid())
+  reference          String    @unique
+  idempotencyKey     String?   @unique
+  customerId         String
+  orderId            String
+  payerName          String
+  amount             Decimal   @db.Decimal(18, 2)
+  paymentDate        DateTime
+  method             String
+  bankAccountId      String?
+  transactionRef     String?
+  recordedById       String
+  verificationStatus String
+  notes              String?
+  reversedAt         DateTime?
+  reversalReason     String?
+  reversedById       String?
+  createdAt          DateTime  @default(now())
+
+  customer    Customer      @relation(fields: [customerId], references: [id])
+  order       CustomerOrder @relation(fields: [orderId], references: [id])
+  bankAccount BankAccount?  @relation(fields: [bankAccountId], references: [id])
+
+  @@index([orderId])
+  @@index([paymentDate])
+}
+
+model BankAccount {
+  id             String   @id @default(cuid())
+  accountType    String
+  displayName    String
+  bankName       String?
+  accountNumber  String?
+  currentBalance Decimal  @default(0) @db.Decimal(18, 2)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  customerPayments CustomerPayment[]
+  supplierPayments SupplierPayment[]
+  transactions     BankTransaction[]
+}
+
+model BankTransaction {
+  id              String   @id @default(cuid())
+  bankAccountId   String
+  type            String
+  direction       String
+  amount          Decimal  @db.Decimal(18, 2)
+  referenceNo     String?
+  description     String?
+  transactionDate DateTime
+  createdById     String
+  createdAt       DateTime @default(now())
+
+  bankAccount BankAccount @relation(fields: [bankAccountId], references: [id])
+
+  @@index([referenceNo])
+}
+
+model Category {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  code        String?
+  description String?
+  isActive    Boolean @default(true)
+
+  items Item[]
+}
+
+model Item {
+  id             String  @id @default(cuid())
+  code           String  @unique
+  name           String
+  categoryId     String
+  baseUnitId     String
+  purchaseUnitId String
+  usageUnitId    String
+  description    String?
+  minStock       Decimal @default(0) @db.Decimal(18, 4)
+  standardCost   Decimal @default(0) @db.Decimal(18, 2)
+  isActive       Boolean @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  category     Category          @relation(fields: [categoryId], references: [id])
+  baseUnit     Unit              @relation("BaseUnit", fields: [baseUnitId], references: [id])
+  purchaseUnit Unit              @relation("PurchaseUnit", fields: [purchaseUnitId], references: [id])
+  usageUnit    Unit              @relation("UsageUnit", fields: [usageUnitId], references: [id])
+  conversions  ItemConversion[]
+  batches      InventoryBatch[]
+  movements    InventoryMovement[]
+}
+
+model ItemConversion {
+  id         String  @id @default(cuid())
+  itemId     String
+  fromUnitId String
+  toUnitId   String
+  factor     Decimal @db.Decimal(18, 6)
+
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, fromUnitId, toUnitId])
+}
+
+model InventoryBatch {
+  id             String   @id @default(cuid())
+  itemId         String
+  quantityInBase Decimal  @db.Decimal(18, 4)
+  remainingBase  Decimal  @db.Decimal(18, 4)
+  unitCost       Decimal  @db.Decimal(18, 2)
+  sourceType     String?
+  sourceId       String?
+  createdAt      DateTime @default(now())
+
+  item Item @relation(fields: [itemId], references: [id])
+
+  @@index([itemId])
+}
+
+model InventoryMovement {
+  id               String   @id @default(cuid())
+  itemId           String
+  type             String
+  quantity         Decimal  @db.Decimal(18, 4)
+  unitId           String
+  unitName         String
+  conversionFactor Decimal  @db.Decimal(18, 6)
+  baseQuantity     Decimal  @db.Decimal(18, 4)
+  beforeBase       Decimal  @db.Decimal(18, 4)
+  afterBase        Decimal  @db.Decimal(18, 4)
+  referenceType    String?
+  referenceId      String?
+  productionJobId  String?
+  note             String?
+  createdById      String
+  createdAt        DateTime @default(now())
+
+  item Item @relation(fields: [itemId], references: [id])
+
+  @@index([itemId, createdAt])
+  @@index([referenceType, referenceId])
+}
+
+model Supplier {
+  id            String  @id @default(cuid())
+  code          String? @unique
+  name          String
+  contactPerson String?
+  phone         String?
+  email         String?
+  address       String?
+  note          String?
+  isActive      Boolean @default(true)
+
+  purchases Purchase[]
+  payments  SupplierPayment[]
+}
+
+model Purchase {
+  id            String   @id @default(cuid())
+  reference     String   @unique
+  supplierId    String
+  purchaseDate  DateTime
+  totalAmount   Decimal  @db.Decimal(18, 2)
+  paidAmount    Decimal  @db.Decimal(18, 2)
+  debtAmount    Decimal  @db.Decimal(18, 2)
+  paymentStatus   String
+  receiptStatus   String
+  supplierInvoice String?
+  notes           String?
+  createdById   String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  supplier Supplier          @relation(fields: [supplierId], references: [id])
+  lines    PurchaseLine[]
+  receipts PurchaseReceipt[]
+  payments SupplierPayment[]
+}
+
+model PurchaseLine {
+  id           String  @id @default(cuid())
+  purchaseId   String
+  itemId       String
+  quantity     Decimal @db.Decimal(18, 4)
+  unitId       String
+  unitName     String
+  unitCost     Decimal @db.Decimal(18, 2)
+  lineTotal    Decimal @db.Decimal(18, 2)
+  receivedBase Decimal @default(0) @db.Decimal(18, 4)
+
+  purchase Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+}
+
+model PurchaseReceipt {
+  id           String   @id @default(cuid())
+  reference    String   @unique
+  purchaseId   String
+  receivedAt   DateTime
+  receivedById String
+  note         String?
+  createdAt    DateTime @default(now())
+
+  purchase Purchase              @relation(fields: [purchaseId], references: [id])
+  lines    PurchaseReceiptLine[]
+}
+
+model PurchaseReceiptLine {
+  id             String  @id @default(cuid())
+  receiptId      String
+  purchaseLineId String
+  itemId         String
+  quantity       Decimal @db.Decimal(18, 4)
+  unitId         String
+  baseQuantity   Decimal @db.Decimal(18, 4)
+
+  receipt PurchaseReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+}
+
+model SupplierPayment {
+  id            String    @id @default(cuid())
+  reference     String    @unique
+  supplierId    String
+  purchaseId    String?
+  amount        Decimal   @db.Decimal(18, 2)
+  method        String
+  bankAccountId String?
+  paymentDate   DateTime
+  note          String?
+  createdById   String
+  reversedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  supplier    Supplier     @relation(fields: [supplierId], references: [id])
+  purchase    Purchase?    @relation(fields: [purchaseId], references: [id])
+  bankAccount BankAccount? @relation(fields: [bankAccountId], references: [id])
+}
+
+model DesignJob {
+  id           String    @id @default(cuid())
+  reference    String    @unique
+  orderId      String
+  assignedToId String?
+  instructions String?
+  expectedDate DateTime?
+  priority     String    @default("NORMAL")
+  status       String
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  order     CustomerOrder    @relation(fields: [orderId], references: [id])
+  versions  DesignVersion[]
+  approvals DesignApproval[]
+
+  @@index([status])
+  @@index([orderId])
+}
+
+model DesignVersion {
+  id          String   @id @default(cuid())
+  jobId       String
+  versionNo   Int
+  notes       String?
+  createdById String
+  createdAt   DateTime @default(now())
+
+  job       DesignJob        @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  approvals DesignApproval[]
+
+  @@unique([jobId, versionNo])
+}
+
+model DesignApproval {
+  id                  String   @id @default(cuid())
+  jobId               String
+  versionId           String
+  approvalType        String
+  decision            String
+  approverUserId      String?
+  customerContactName String?
+  contactMethod       String?
+  comments            String?
+  recordedById        String
+  decidedAt           DateTime @default(now())
+
+  job     DesignJob     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  version DesignVersion @relation(fields: [versionId], references: [id])
+
+  @@index([jobId, versionId])
+}
+
+model ProductionJob {
+  id                String    @id @default(cuid())
+  reference         String    @unique
+  orderId           String
+  orderLineId       String?
+  assignedToId      String?
+  priority          String    @default("NORMAL")
+  status            String
+  expectedDate      DateTime?
+  specifications    String?
+  qcNotes           String?
+  approvedVersionId String?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  sentToStoreAt     DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  order  CustomerOrder   @relation(fields: [orderId], references: [id])
+  issues MaterialIssue[]
+
+  @@index([status])
+  @@index([orderId])
+}
+
+model MaterialIssue {
+  id              String   @id @default(cuid())
+  reference       String   @unique
+  productionJobId String
+  itemId          String
+  issuedBase      Decimal  @db.Decimal(18, 4)
+  consumedBase    Decimal  @default(0) @db.Decimal(18, 4)
+  wastedBase      Decimal  @default(0) @db.Decimal(18, 4)
+  returnedBase    Decimal  @default(0) @db.Decimal(18, 4)
+  unitName        String
+  issuedById      String
+  createdAt       DateTime @default(now())
+
+  job ProductionJob @relation(fields: [productionJobId], references: [id])
+
+  @@index([productionJobId])
+}
+
+model Shelf {
+  id          String  @id @default(cuid())
+  code        String  @unique
+  name        String
+  description String?
+  isActive    Boolean @default(true)
+
+  assignments ShelfAssignment[]
+}
+
+model ShelfAssignment {
+  id            String    @id @default(cuid())
+  orderId       String
+  shelfId       String
+  assignedAt    DateTime  @default(now())
+  assignedById  String
+  releasedAt    DateTime?
+  releaseReason String?
+  isActive      Boolean   @default(true)
+
+  order CustomerOrder @relation(fields: [orderId], references: [id])
+  shelf Shelf         @relation(fields: [shelfId], references: [id])
+
+  @@index([orderId, isActive])
+  @@index([shelfId, isActive])
+}
+
+model StoreEvent {
+  id          String   @id @default(cuid())
+  orderId     String
+  type        String
+  notes       String?
+  createdById String
+  createdAt   DateTime @default(now())
+
+  order CustomerOrder @relation(fields: [orderId], references: [id])
+
+  @@index([orderId, createdAt])
+}
+
+model CustomerCommunication {
+  id           String    @id @default(cuid())
+  orderId      String?
+  leadId       String?
+  method       String
+  outcome      String
+  notes        String?
+  contactedAt  DateTime
+  nextFollowUp DateTime?
+  staffId      String
+  createdAt    DateTime  @default(now())
+
+  order CustomerOrder? @relation(fields: [orderId], references: [id])
+  lead  Lead?          @relation(fields: [leadId], references: [id])
+
+  @@index([orderId])
+  @@index([leadId])
+  @@index([nextFollowUp])
+}
+
+model Fulfillment {
+  id             String    @id @default(cuid())
+  reference      String    @unique
+  orderId        String
+  type           String
+  status         String
+  collectorName  String?
+  collectorPhone String?
+  recipientName  String?
+  recipientPhone String?
+  address        String?
+  deliveryFee    Decimal?  @db.Decimal(18, 2)
+  scheduledAt    DateTime?
+  dispatchedAt   DateTime?
+  completedAt    DateTime?
+  failedAt       DateTime?
+  notes          String?
+  staffId        String
+  attemptNo      Int
+  createdAt      DateTime  @default(now())
+
+  order CustomerOrder @relation(fields: [orderId], references: [id])
+
+  @@index([orderId])
+  @@index([status])
+}

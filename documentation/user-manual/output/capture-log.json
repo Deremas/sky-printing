@@ -1,0 +1,189 @@
+{
+  "shots": [
+    "01-getting-started/login-screen.png",
+    "01-getting-started/login-filled-masked.png",
+    "01-getting-started/dashboard.png",
+    "01-getting-started/sidebar-customer-service.png",
+    "01-getting-started/notifications.png",
+    "01-getting-started/account-menu.png",
+    "12-settings/settings.png",
+    "02-configuration/units-list.png",
+    "02-configuration/unit-create.png",
+    "02-configuration/categories-list.png",
+    "02-configuration/category-create.png",
+    "03-customer-service/services-list.png",
+    "03-customer-service/service-categories.png",
+    "03-customer-service/service-category-create.png",
+    "03-customer-service/services-search.png",
+    "03-customer-service/service-detail.png",
+    "09-stock/items-list.png",
+    "09-stock/item-detail.png",
+    "08-purchases/suppliers-list.png",
+    "07-store/shelves-list.png",
+    "07-store/shelf-create.png",
+    "09-stock/stock-balances-after-receipt.png",
+    "13-complete-workflow/stock-after-purchase.png",
+    "09-stock/stock-receipts.png",
+    "04-finance/purchase-payments-list.png",
+    "04-finance/purchase-payment-form.png",
+    "08-purchases/purchase-partial-payment.png",
+    "13-complete-workflow/supplier-partial-payment.png",
+    "03-customer-service/lead-list.png",
+    "03-customer-service/lead-detail.png",
+    "03-customer-service/lead-communication.png",
+    "03-customer-service/customers-search.png",
+    "03-customer-service/order-detail.png",
+    "03-customer-service/lead-conversion.png",
+    "05-design/design-jobs.png",
+    "05-design/design-job-detail.png",
+    "05-design/design-version-upload.png",
+    "05-design/design-approvals.png",
+    "05-design/design-review.png",
+    "05-design/design-revision-required.png",
+    "05-design/design-version-revised.png",
+    "05-design/design-customer-approval.png",
+    "05-design/design-approved.png",
+    "13-complete-workflow/design-approved.png",
+    "07-store/incoming-orders.png",
+    "07-store/store-receipt.png",
+    "13-complete-workflow/store-receipt.png",
+    "07-store/stored-order-shelf.png",
+    "03-customer-service/follow-ups.png",
+    "13-complete-workflow/ready-notification.png",
+    "03-customer-service/follow-up-call.png",
+    "07-store/pickup-blocked-unpaid.png",
+    "13-complete-workflow/pickup-blocked.png",
+    "07-store/pickup-rejected-unpaid.png",
+    "04-finance/ready-awaiting-final-payment.png",
+    "04-finance/final-payment-form.png",
+    "04-finance/final-payment.png",
+    "13-complete-workflow/final-payment.png",
+    "07-store/pickup-ready.png",
+    "07-store/confirm-pickup.png",
+    "07-store/completed-order.png",
+    "13-complete-workflow/completed-order.png",
+    "13-complete-workflow/completed-order-detail.png",
+    "09-stock/bin-card-a4.png",
+    "13-complete-workflow/bin-card.png",
+    "09-stock/stock-balances-final.png",
+    "07-store/shelves-after-pickup.png",
+    "03-customer-service/orders-list.png",
+    "03-customer-service/customers-list.png",
+    "04-finance/payments-list-final.png",
+    "04-finance/balances-final.png",
+    "05-design/approvals-history.png",
+    "06-production/material-usage.png",
+    "09-stock/stock-issues.png",
+    "09-stock/stock-returns.png",
+    "09-stock/stock-adjustments.png",
+    "09-stock/adjustment-create.png",
+    "09-stock/opening-stock.png",
+    "09-stock/return-create.png",
+    "08-purchases/purchases-history.png",
+    "11-administration/users-list.png",
+    "11-administration/user-create.png",
+    "11-administration/roles-list.png",
+    "11-administration/role-create.png",
+    "11-administration/activity-logs.png",
+    "10-reports/reports-directory.png",
+    "10-reports/report-orders.png",
+    "10-reports/report-collections.png",
+    "10-reports/report-outstanding.png",
+    "10-reports/report-order-value.png",
+    "10-reports/report-inventory.png",
+    "10-reports/report-reconciliation.png",
+    "10-reports/report-pickups.png",
+    "10-reports/report-purchases.png",
+    "10-reports/report-design.png",
+    "10-reports/report-leads.png",
+    "10-reports/report-shelves.png",
+    "03-customer-service/print-order.png",
+    "04-finance/payment-detail.png",
+    "04-finance/print-receipt.png",
+    "09-stock/print-bin-card.png",
+    "03-customer-service/customer-detail.png",
+    "03-customer-service/customer-payments.png",
+    "08-purchases/supplier-detail.png",
+    "01-getting-started/signed-out.png"
+  ],
+  "steps": [
+    {
+      "step": "database",
+      "detail": "sky_printing_test",
+      "at": "2026-12-22T10:33:11.915Z"
+    },
+    {
+      "step": "exists",
+      "detail": "Business Card Printing",
+      "at": "2026-12-22T10:33:33.603Z"
+    },
+    {
+      "step": "exists",
+      "detail": "Brochure Printing",
+      "at": "2026-12-22T10:33:34.476Z"
+    },
+    {
+      "step": "exists",
+      "detail": "A4 Printing Paper",
+      "at": "2026-12-22T10:33:38.047Z"
+    },
+    {
+      "step": "exists",
+      "detail": "Demo Toner",
+      "at": "2026-12-22T10:33:38.944Z"
+    },
+    {
+      "step": "exists",
+      "detail": "ABC Printing Supplies",
+      "at": "2026-12-22T10:33:42.514Z"
+    },
+    {
+      "step": "exists",
+      "detail": "Abel Trading PLC",
+      "at": "2026-12-22T10:34:07.076Z"
+    },
+    {
+      "step": "order",
+      "detail": "ORD-0047 IN_PROGRESS",
+      "at": "2026-12-22T10:34:08.883Z"
+    },
+    {
+      "step": "verified",
+      "detail": "{\"paper\":\"1000.0000\",\"status\":\"IN_PROGRESS\",\"paid\":\"20000.00\",\"shelves\":\"0\"}",
+      "at": "2026-12-22T10:36:16.972Z"
+    }
+  ],
+  "errors": [],
+  "ids": {
+    "existingOrder": {
+      "id": "cmxykdlyi001494vhni59pfcu",
+      "reference": "ORD-0047",
+      "orderStatus": "IN_PROGRESS"
+    },
+    "lead": {
+      "id": "cmxykbh87000s94vh7n9307dp",
+      "reference": "LED-0003",
+      "status": "CONVERTED"
+    },
+    "order": {
+      "id": "cmxykdlyi001494vhni59pfcu",
+      "reference": "ORD-0047",
+      "orderStatus": "IN_PROGRESS",
+      "designStatus": "IN_PROGRESS",
+      "productionStatus": "NOT_STARTED",
+      "storeStatus": "NONE",
+      "fulfillmentStatus": "NONE"
+    },
+    "design": {
+      "id": "cmxyke1i4001h94vhdemdgjbc",
+      "reference": "DSN-0014",
+      "status": "IN_PROGRESS"
+    }
+  },
+  "verify": {
+    "paper": "1000.0000",
+    "status": "IN_PROGRESS",
+    "paid": "20000.00",
+    "shelves": "0"
+  }
+}

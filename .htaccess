@@ -1,0 +1,2 @@
+# Sky Printing deployment configuration is environment-specific.
+# Do not reuse another application's Passenger paths, domains, or secrets.

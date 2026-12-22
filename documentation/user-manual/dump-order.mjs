@@ -1,0 +1,10 @@
+import pg from "pg";
+const client = new pg.Client({ connectionString: "postgresql://sky:sky_local_dev@localhost:54329/sky_printing_test" });
+await client.connect();
+const order = (await client.query(`select o.id, o.reference, o."orderStatus", o."designStatus", o."productionStatus", o."storeStatus", o."fulfillmentStatus", o."totalPaid" from "CustomerOrder" o join "Customer" c on c.id = o."customerId" where c.name = 'Abel Trading PLC' order by o."createdAt" desc limit 1`)).rows[0];
+console.log("order", order);
+console.log("design", (await client.query(`select reference, status from "DesignJob" where "orderId" = $1`, [order.id])).rows);
+console.log("versions", (await client.query(`select v."versionNo", v.notes from "DesignVersion" v join "DesignJob" j on j.id = v."jobId" where j."orderId" = $1 order by v."versionNo"`, [order.id])).rows);
+console.log("jobs", (await client.query(`select reference, status from "ProductionJob" where "orderId" = $1`, [order.id])).rows);
+console.log("payments", (await client.query(`select reference, amount from "CustomerPayment" where "orderId" = $1 order by "createdAt"`, [order.id])).rows);
+await client.end();

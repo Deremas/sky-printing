@@ -1,0 +1,20 @@
+import { chromium } from "playwright";
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const response = await page.goto("http://localhost:3010/login", { waitUntil: "domcontentloaded", timeout: 30000 });
+console.log("status", response?.status(), "url", page.url());
+await page.waitForTimeout(2000);
+console.log("title", await page.title());
+console.log((await page.locator("body").innerText()).slice(0, 400));
+await page.screenshot({ path: "documentation/user-manual/output/login-probe.png" });
+const inputs = page.locator("form input");
+console.log("inputs", await inputs.count());
+await inputs.nth(0).fill("admin");
+await inputs.nth(1).fill(process.env.DOC_PASSWORD || "2456");
+await page.getByRole("button", { name: "Sign in" }).click();
+await page.waitForURL("**/dashboard", { timeout: 20000 });
+await page.goto("http://localhost:3010/orders", { waitUntil: "networkidle" });
+await page.waitForTimeout(1500);
+console.log((await page.locator("main").innerText()).slice(0, 600));
+await browser.close();

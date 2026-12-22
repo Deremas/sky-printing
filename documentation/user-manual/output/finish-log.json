@@ -1,0 +1,21 @@
+{
+  "shots": [
+    "05-design/design-internal-approval.png",
+    "05-design/design-approved.png",
+    "13-complete-workflow/design-approved.png",
+    "06-production/production-queue.png",
+    "06-production/production-job-detail.png",
+    "06-production/production-assigned.png",
+    "06-production/production-started.png",
+    "06-production/production-material-issue.png",
+    "06-production/material-usage-list.png",
+    "06-production/material-reconciliation.png",
+    "13-complete-workflow/material-reconciliation.png",
+    "06-production/material-reconciled.png",
+    "06-production/production-complete-form.png",
+    "06-production/production-completed.png"
+  ],
+  "errors": [
+    "locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: 'Send complete order to Store' })\n\n    at C:\\Users\\home\\Documents\\BOC\\sky-printing\\documentation\\user-manual\\finish-scenario.mjs:131:78"
+  ]
+}

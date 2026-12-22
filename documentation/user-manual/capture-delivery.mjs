@@ -1,0 +1,23 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+import path from "node:path";
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+await page.goto("http://localhost:3010/login");
+await page.locator("form input").nth(0).fill("admin");
+await page.locator("form input").nth(1).fill("2456");
+await page.getByRole("button", { name: "Sign in" }).click();
+await page.waitForURL("**/dashboard");
+await page.goto("http://localhost:3010/store/fulfillment");
+await page.waitForTimeout(800);
+await page.getByRole("button", { name: "Out for Delivery" }).click();
+await page.waitForTimeout(500);
+await page.getByRole("link", { name: "Confirm or fail" }).first().click();
+await page.waitForTimeout(800);
+fs.mkdirSync("documentation/user-manual/screenshots/16-alternatives", { recursive: true });
+await page.screenshot({ path: "documentation/user-manual/screenshots/16-alternatives/delivery-confirmation.png", fullPage: true });
+await page.goto("http://localhost:3010/orders/create");
+await page.waitForTimeout(800);
+await page.screenshot({ path: "documentation/user-manual/screenshots/16-alternatives/direct-order.png", fullPage: true });
+await browser.close();
