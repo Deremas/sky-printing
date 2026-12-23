@@ -251,7 +251,7 @@ export default function AppShell({ children, session: serverSession }: { childre
             </div>
           </div>
         </header>
-        <main className="sky-scroll flex-1 p-4 md:p-6">{children}</main>
+        <main className="page-scroll min-w-0 flex-1 p-4 md:p-6">{children}</main>
       </div>
     </div>
   );

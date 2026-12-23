@@ -28,7 +28,7 @@ export default function ReceivePurchasePage() {
           <LineItemGrid columns={receiveLineGrid} header>
             <span>Item</span>
             <span className="text-right">Ordered</span>
-            <span>Unit</span>
+            <span className="pl-2">Unit</span>
             <span className="text-right">Received</span>
           </LineItemGrid>
           {lines.map((line: any) => {
@@ -37,7 +37,7 @@ export default function ReceivePurchasePage() {
               <LineItemGrid key={line.id} columns={receiveLineGrid}>
                 <p className="min-w-0 truncate text-sm" title={item?.name || "Item"}>{item?.name || "Item"}</p>
                 <p className="flex min-h-10 items-center justify-end text-sm tabular-nums">{qty(line.quantity)}</p>
-                <p className="flex min-h-10 items-center text-sm">{line.unitName || "—"}</p>
+                <p className="flex min-h-10 items-center pl-2 text-sm">{line.unitName || "—"}</p>
                 <QtyInput value={quantities[line.id] ?? String(line.quantity)} onChange={(quantity) => setQuantities({ ...quantities, [line.id]: quantity })} />
               </LineItemGrid>
             );

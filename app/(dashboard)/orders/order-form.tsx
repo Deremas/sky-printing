@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { mutate, query, money, uploadFile } from "@/lib/client/api";
-import { Field, FormActions, FormSection, LineAction, PageHeader, QtyInput, buttonPrimary, buttonSecondary, inputClass } from "@/components/ui";
+import { Field, FormActions, FormSection, ItemSelect, LineAction, PageHeader, QtyInput, buttonPrimary, buttonSecondary, inputClass } from "@/components/ui";
 import { AddLineButton, LineItemGrid, LineItemScrollArea, LineItemSection, newLineId, orderLineGrid, orderLineMinWidth, revealInvalidField } from "@/components/line-items";
 import { ADVANCE_PRESETS, APPROVAL_POLICIES, label } from "@/lib/sky/labels";
 
@@ -125,15 +125,17 @@ export function OrderForm({ initial }: { initial?: any }) {
           </LineItemGrid>
           {form.lines.map((line, index) => (
             <LineItemGrid key={line.id} columns={orderLineGrid}>
-              <select className={inputClass} value={line.serviceId} onChange={(e) => {
-                const service = lookups.services.find((entry: any) => entry.id === e.target.value);
-                const lines = [...form.lines];
-                lines[index] = { ...line, serviceId: e.target.value, unitPrice: service?.standardPrice || line.unitPrice, designRequired: service?.designNormallyRequired ?? true };
-                setForm({ ...form, lines, designRequired: lines.some((entry) => entry.designRequired) });
-              }}>
-                <option value="">Select service</option>
-                {lookups.services.map((service: any) => <option key={service.id} value={service.id}>{service.name}</option>)}
-              </select>
+              <ItemSelect
+                value={line.serviceId}
+                items={lookups.services || []}
+                placeholder="Select service"
+                onChange={(serviceId) => {
+                  const service = lookups.services.find((entry: any) => entry.id === serviceId);
+                  const lines = [...form.lines];
+                  lines[index] = { ...line, serviceId, unitPrice: service?.standardPrice || line.unitPrice, designRequired: service?.designNormallyRequired ?? true };
+                  setForm({ ...form, lines, designRequired: lines.some((entry) => entry.designRequired) });
+                }}
+              />
               <input className={inputClass} placeholder="Specifications" value={line.description} onChange={(e) => { const lines = [...form.lines]; lines[index] = { ...line, description: e.target.value }; setForm({ ...form, lines }); }} />
               <QtyInput value={line.quantity} onChange={(quantity) => { const lines = [...form.lines]; lines[index] = { ...line, quantity }; setForm({ ...form, lines }); }} />
               <input className={`${inputClass} text-right tabular-nums`} inputMode="decimal" value={line.unitPrice} onChange={(e) => { const lines = [...form.lines]; lines[index] = { ...line, unitPrice: e.target.value }; setForm({ ...form, lines }); }} />
@@ -153,7 +155,7 @@ export function OrderForm({ initial }: { initial?: any }) {
             </LineItemGrid>
           ))}
         </LineItemScrollArea>
-        <AddLineButton label="Add service" onClick={() => setForm({ ...form, lines: [...form.lines, emptyOrderLine()] })} />
+        <AddLineButton label="Add Service" onClick={() => setForm({ ...form, lines: [...form.lines, emptyOrderLine()] })} />
       </LineItemSection>
       <FormSection title="3. Job requirements">
         <Field label="Design required"><select className={inputClass} value={String(form.designRequired)} onChange={(e) => setForm({ ...form, designRequired: e.target.value === "true" })}><option value="true">Yes</option><option value="false">No, use existing artwork</option></select></Field>
@@ -173,7 +175,7 @@ export function OrderForm({ initial }: { initial?: any }) {
         <label className="text-sm flex items-center gap-2"><input type="radio" checked={form.fulfillmentMethod === "DELIVERY"} onChange={() => setForm({ ...form, fulfillmentMethod: "DELIVERY" })} /> Delivery</label>
       </FormSection>
       <FormSection title="Order summary">
-        <p className="md:col-span-2 text-right text-lg font-semibold">Total order amount: {money(total)}</p>
+        <p className="col-span-2 text-right text-lg font-semibold">Total order amount: {money(total)}</p>
       </FormSection>
       <FormActions>
         <button type="button" className={buttonSecondary} onClick={() => router.push("/orders")}>Cancel</button>

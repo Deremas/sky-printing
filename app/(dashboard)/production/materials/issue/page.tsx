@@ -44,7 +44,7 @@ function Form() {
             <span>Item</span>
             <span className="text-right">Quantity</span>
             <span className="text-right">Available</span>
-            <span>Unit</span>
+            <span className="pl-2">Unit</span>
             <span className="sr-only">Actions</span>
           </LineItemGrid>
           {lines.map((line, index) => {

@@ -78,7 +78,7 @@ export default function CreatePurchasePage() {
         <AddLineButton onClick={() => setForm({ ...form, lines: [...form.lines, emptyLine()] })} />
       </LineItemSection>
       <FormSection title="Purchase summary">
-        <p className="text-sm md:col-span-2 text-right">Total {money(total)}</p>
+        <p className="col-span-2 text-right text-sm">Total {money(total)}</p>
         <Field label="Receipt option"><select className={inputClass} value={String(form.receiveNow)} onChange={(e) => setForm({ ...form, receiveNow: e.target.value === "true" })}><option value="false">Purchase pending receipt</option><option value="true">Purchase and receive now</option></select></Field>
       </FormSection>
       <FormActions><button type="button" className={buttonSecondary} onClick={() => router.push("/purchases")}>Cancel</button><button className={buttonPrimary} disabled={saving}>{saving ? "Saving..." : "Save Purchase"}</button></FormActions>

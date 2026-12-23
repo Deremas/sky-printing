@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { mutate, qty, query } from "@/lib/client/api";
-import { Field, FormActions, FormSection, PageHeader, QtyInput, buttonPrimary, buttonSecondary, inputClass } from "@/components/ui";
+import { mutate, query } from "@/lib/client/api";
+import { Field, FormActions, FormSection, PageHeader, QtyInput, QtyValue, UnitValue, buttonPrimary, buttonSecondary, inputClass } from "@/components/ui";
+import { LineItemGrid, LineItemScrollArea, LineItemSection, returnLineGrid, returnLineMinWidth, revealInvalidField } from "@/components/line-items";
 
 export default function CreateStockReturnPage() {
   const router = useRouter();
@@ -15,7 +16,7 @@ export default function CreateStockReturnPage() {
   const remaining = issue ? Number(issue.issuedBase) - Number(issue.consumedBase) - Number(issue.wastedBase) - Number(issue.returnedBase) : null;
   const unit = issue?.item?.baseUnit?.shortName || "";
   return (
-    <form className="space-y-4" onSubmit={async (event) => {
+    <form className="min-w-0 space-y-4" onInvalid={(event) => revealInvalidField(event.target)} onSubmit={async (event) => {
       event.preventDefault();
       if (!issue) return;
       try {
@@ -37,12 +38,25 @@ export default function CreateStockReturnPage() {
             {issues.map((row) => <option key={row.id} value={row.id}>{row.reference} · {row.item?.name || "Item"}</option>)}
           </select>
         </Field>
-        <Field label="Issued"><span className="flex min-h-10 items-center text-sm tabular-nums">{issue ? qty(issue.issuedBase) : "—"}</span></Field>
-        <Field label="Already returned"><span className="flex min-h-10 items-center text-sm tabular-nums">{issue ? qty(issue.returnedBase) : "—"}</span></Field>
-        <Field label="Remaining eligible"><span className="flex min-h-10 items-center text-sm tabular-nums">{issue ? qty(remaining) : "—"}</span></Field>
-        <Field label="Unit"><span className="flex min-h-10 items-center text-sm">{issue ? (unit || "—") : "—"}</span></Field>
-        <Field label="Return quantity" required><QtyInput value={returned} onChange={setReturned} required /></Field>
       </FormSection>
+      <LineItemSection title="Return quantities">
+        <LineItemScrollArea label="Return quantities" minWidth={returnLineMinWidth}>
+          <LineItemGrid columns={returnLineGrid} header>
+            <span className="text-right">Issued</span>
+            <span className="text-right">Already returned</span>
+            <span className="text-right">Remaining</span>
+            <span className="text-right">Return quantity</span>
+            <span className="pl-2">Unit</span>
+          </LineItemGrid>
+          <LineItemGrid columns={returnLineGrid}>
+            <QtyValue value={issue ? issue.issuedBase : null} />
+            <QtyValue value={issue ? issue.returnedBase : null} />
+            <QtyValue value={issue ? remaining : null} />
+            <QtyInput value={returned} onChange={setReturned} required />
+            <UnitValue value={issue ? unit : ""} />
+          </LineItemGrid>
+        </LineItemScrollArea>
+      </LineItemSection>
       <FormActions><button type="button" className={buttonSecondary} onClick={() => router.push("/stock/returns")}>Cancel</button><button className={buttonPrimary}>Post return</button></FormActions>
     </form>
   );

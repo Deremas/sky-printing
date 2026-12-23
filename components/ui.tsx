@@ -47,7 +47,7 @@ export function PageHeader({
 }
 
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`bg-panel border border-line rounded-lg p-4 ${className}`}>{children}</div>;
+  return <div className={`min-w-0 bg-panel border border-line rounded-lg p-4 ${className}`}>{children}</div>;
 }
 
 const STATUS_TONES: Record<string, string> = {
@@ -145,7 +145,7 @@ export function QtyValue({ value }: { value: unknown }) {
 }
 
 export function UnitValue({ value }: { value?: string | null }) {
-  return <span className="flex min-h-10 items-center text-sm">{value || "—"}</span>;
+  return <span className="flex min-h-10 items-center pl-2 text-sm">{value || "—"}</span>;
 }
 
 export function ItemSelect({
@@ -242,7 +242,7 @@ export function ItemSelect({
               className={inputClass}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search item..."
+              placeholder="Search..."
             />
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto py-1" role="listbox">
